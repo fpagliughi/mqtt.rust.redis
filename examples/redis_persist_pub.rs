@@ -8,7 +8,7 @@
 //
 
 // --------------------------------------------------------------------------
-// Copyright (c) 2017-2023 Frank Pagliughi <fpagliughi@mindspring.com>
+// Copyright (c) 2017-2026 Frank Pagliughi <fpagliughi@mindspring.com>
 // All rights reserved.
 //
 // Redistribution and use in source and binary forms, with or without
