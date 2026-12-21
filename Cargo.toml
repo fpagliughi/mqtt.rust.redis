@@ -1,8 +1,8 @@
 [package]
 name = "paho-mqtt-redis"
-version = "0.3.2"
+version = "0.4.0"
 edition = "2021"
-rust_version = "1.63.0"
+rust-version = "1.75.0"
 authors = ["Frank Pagliughi <fpagliughi@mindspring.com>"]
 homepage = "https://github.com/fpagliughi/mqtt.rust.redis"
 repository = "https://github.com/fpagliughi/mqtt.rust.redis"
@@ -14,10 +14,10 @@ a local instance of Redis as the backing store.
 """
 
 [dependencies]
-paho-mqtt = "0.12"
-redis = "0.23"
+paho-mqtt = "0.14"
+redis = "0.32"
 log = "0.4"
 
 [dev-dependencies]
-env_logger = "0.10"
+env_logger = "0.11"
 

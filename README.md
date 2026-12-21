@@ -17,8 +17,8 @@ The Paho MQTT Rust library is a wrapper around the Paho C library. It can be inc
 
 ```
 [dependencies]
-paho-mqtt = "0.12"
-paho-mqtt-redis = "0.3"
+paho-mqtt = "0.14"
+paho-mqtt-redis = "0.4"
 ```
 
  The source repository lives on GitHub at:

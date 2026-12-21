@@ -138,7 +138,7 @@ impl mqtt::ClientPersistence for RedisPersistence {
             }
             Err(e) => {
                 warn!("Redis persistence connect error: {:?}", e);
-                Err(mqtt::PersistenceError)
+                Err(mqtt::Error::PersistenceError)
             }
         }
     }
@@ -158,15 +158,18 @@ impl mqtt::ClientPersistence for RedisPersistence {
     /// can concatenate into a single byte buffer to send to the server.
     fn put(&mut self, key: &str, buffers: Vec<&[u8]>) -> mqtt::Result<()> {
         trace!("Client persistence [{}]: put key '{}'", self.name, key);
-        let conn = self.conn.as_mut().ok_or(mqtt::PersistenceError)?;
+        let conn = self.conn.as_mut().ok_or(mqtt::Error::PersistenceError)?;
         let buf: Vec<u8> = buffers.concat();
         debug!("Putting key '{}' with {} bytes", key, buf.len());
         redis::cmd("HSET")
             .arg(&self.name)
             .arg(key)
             .arg(buf)
-            .execute(conn);
-        Ok(())
+            .exec(conn)
+            .map_err(|e| {
+                warn!("Redis persistence error putting key '{}': {:?}", key, e);
+                mqtt::Error::PersistenceError
+            })
     }
 
     /// Get the data buffer for the requested key.
@@ -174,19 +177,19 @@ impl mqtt::ClientPersistence for RedisPersistence {
     /// we can return them as a single, concatenated buffer.
     fn get(&mut self, key: &str) -> mqtt::Result<Vec<u8>> {
         trace!("Client persistence [{}]: get key '{}'", self.name, key);
-        let conn = self.conn.as_mut().ok_or(mqtt::PersistenceError)?;
+        let conn = self.conn.as_mut().ok_or(mqtt::Error::PersistenceError)?;
         if let Ok(v) = conn.hget(&self.name, key) as RedisResult<Vec<u8>> {
             debug!("Found key {} with {} bytes", key, v.len());
             Ok(v)
         } else {
-            Err(mqtt::PersistenceError)
+            Err(mqtt::Error::PersistenceError)
         }
     }
 
     /// Remove the value with the specified `key` from the store.
     fn remove(&mut self, key: &str) -> mqtt::Result<()> {
         trace!("Client persistence [{}]: remove key '{}'", self.name, key);
-        let conn = self.conn.as_mut().ok_or(mqtt::PersistenceError)?;
+        let conn = self.conn.as_mut().ok_or(mqtt::Error::PersistenceError)?;
         if let Ok(res) = conn.hdel(&self.name, key) as RedisResult<usize> {
             if res != 0 {
                 debug!("Removed key: {}", key);
@@ -196,32 +199,32 @@ impl mqtt::ClientPersistence for RedisPersistence {
             // Either way, if key is not in the store we report success.
             return Ok(());
         }
-        Err(mqtt::PersistenceError)
+        Err(mqtt::Error::PersistenceError)
     }
 
     /// Return a collection of all the keys in the store for this client.
     fn keys(&mut self) -> mqtt::Result<Vec<String>> {
         trace!("Client persistence [{}]: keys", self.name);
-        let conn = self.conn.as_mut().ok_or(mqtt::PersistenceError)?;
+        let conn = self.conn.as_mut().ok_or(mqtt::Error::PersistenceError)?;
         if let Ok(v) = conn.hkeys(&self.name) as RedisResult<Vec<String>> {
             debug!("Found keys: {:?}", v);
             Ok(v)
         } else {
             warn!("Error looking for keys");
-            Err(mqtt::PersistenceError)
+            Err(mqtt::Error::PersistenceError)
         }
     }
 
     /// Remove all the data for this client from the store.
     fn clear(&mut self) -> mqtt::Result<()> {
         trace!("Client persistence [{}]: clear", self.name);
-        let conn = self.conn.as_mut().unwrap(); // TODO: Check for error?
+        let conn = self.conn.as_mut().ok_or(mqtt::Error::PersistenceError)?;
         if let Ok(_res) = conn.del(&self.name) as RedisResult<usize> {
             // res==1 means hash/store deleted, 0 means it wasn't found.
             // Either way, it's gone, so return success
             return Ok(());
         }
-        Err(mqtt::PersistenceError)
+        Err(mqtt::Error::PersistenceError)
     }
 
     /// Determines if the store for this client contains the specified `key`.

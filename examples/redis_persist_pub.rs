@@ -67,7 +67,7 @@ fn main() {
 
     let cli = mqtt::AsyncClient::new(create_opts).unwrap_or_else(|err| {
         match err {
-            mqtt::Error::Paho(-2 /*mqtt::PERSISTENCE_ERROR*/) => {
+            mqtt::Error::PersistenceError => {
                 eprintln!("Error connecting to the local Redis server. Is it running?")
             }
             _ => eprintln!("Error creating the client: {:?}", err),
